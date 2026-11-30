@@ -102,3 +102,28 @@ test_metrics = compute_binary_metrics(y_test, prob_test, threshold=best_threshol
 test_table = build_test_prediction_table(sample_ids, y_test, prob_test, threshold=best_threshold)
 test_table.to_csv("test_predictions.csv", index=False)
 ```
+
+---
+
+## 7. Kết quả tổng hợp đối chiếu 3 mô hình (`python -m benchmark.run_benchmark`)
+
+Cả 2 bảng dưới đây đã được kiểm chứng khớp 100% `sample_id` và `y_true` giữa 3 thành viên (Tùng – KNN, Hoàng – Logistic Regression, Khải – CatBoost) và lưu tại `benchmark/results/`:
+
+### 7.1. Dataset A · Cleveland Heart Disease ($N = 61$, chỉ số chính: ROC-AUC)
+
+| Mô hình | ROC-AUC (Chính) | Average Precision | Ngưỡng $F_2$ | $F_2$ Score | Recall | Specificity | Precision | Brier Score | TP | FP | TN | FN |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **Logistic Regression (Hoàng)** | **0.9578** | **0.9527** | 0.1632 | **0.9032** | 1.0000 | **0.5455** | **0.6512** | **0.0887** | 28 | 15 | 18 | 0 |
+| **KNN (Tùng)** | 0.9459 | 0.9361 | 0.1533 | 0.8750 | 1.0000 | 0.3939 | 0.5833 | 0.1046 | 28 | 20 | 13 | 0 |
+| **CatBoost (Khải)** | 0.9329 | 0.9268 | 0.0092 | 0.8589 | 1.0000 | 0.3030 | 0.5490 | 0.1103 | 28 | 23 | 10 | 0 |
+
+### 7.2. Dataset B · Diabetes Readmission ($N = 20.031$, chỉ số chính: Average Precision)
+
+| Mô hình | Average Precision (Chính) | ROC-AUC | Ngưỡng $F_2$ | $F_2$ Score | Recall | Precision | Specificity | Tỷ lệ gắn cờ | Brier Score | TP | FP | TN | FN |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **CatBoost (Khải)** | **0.2382** | **0.6700** | 0.0757 | **0.4287** | 0.8034 | **0.1496** | **0.4020** | **62.18%** | **0.0971** | 1.863 | 10.592 | 7.120 | 456 |
+| **Logistic Regression (Hoàng)** | 0.2202 | 0.6624 | 0.0793 | 0.4225 | 0.7982 | 0.1466 | 0.3915 | 63.04% | 0.0981 | 1.851 | 10.777 | 6.935 | 468 |
+| **KNN (Tùng)** | 0.1839 | 0.6107 | 0.0335 | 0.3999 | **0.8672** | 0.1268 | 0.2178 | 79.20% | 0.1014 | 2.011 | 13.854 | 3.858 | 308 |
+
+* **Chi tiết phân tích lỗi (FN/FP) và hồ sơ bất đồng giữa 3 mô hình (`sample_id = 212` trên Heart và `encounter_id = 183776580` trên Readmission):** xem mục 3 và mục 6 tại [`algorithm/CatBoost/README.md`](../algorithm/CatBoost/README.md).
+* **File 4 dòng Conformal của CatBoost bàn giao cho Hoàng:** [`algorithm/CatBoost/artifacts/conformal_4rows_for_hoang.csv`](../algorithm/CatBoost/artifacts/conformal_4rows_for_hoang.csv).
