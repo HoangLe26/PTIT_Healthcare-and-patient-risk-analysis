@@ -18,7 +18,7 @@ from algorithm.KNN.neighbors import (
 from benchmark.cohort import DATA, EXPECTED, ROOT, cohort_paths, load_cohort, require, sha256, write_json
 from benchmark.conformal import assign_conformal_prediction_labels
 from benchmark.evaluation import build_test_prediction_table, compute_binary_metrics, extract_extreme_errors
-from benchmark.run_benchmark import verify_sample_alignment
+from benchmark.run_benchmark import summarize_sample_alignment
 from benchmark.thresholds import find_optimal_f2_threshold
 from Conformal_Prediction.conformal_prediction import calibrate, summarize
 
@@ -177,6 +177,11 @@ def evaluate(frame, splits, features, selected, model, cal, p_cal, frozen, outpu
     return conformal
 
 
+def source_path(path):
+    path = path.resolve()
+    return path.relative_to(ROOT).as_posix() if path.is_relative_to(ROOT) else path.as_posix()
+
+
 def check_alignment(output):
     paths = {
         "Logistic Regression": ROOT / "algorithm" / "Logistic" / "artifacts",
@@ -184,24 +189,31 @@ def check_alignment(output):
     }
     rows = []
     for dataset in EXPECTED:
-        own = pd.read_csv(output / dataset / "test_predictions.csv")
-        require(own["sample_id"].is_unique, f"{dataset}: duplicate KNN sample IDs")
+        own_path = output / dataset / "test_predictions.csv"
+        own = pd.read_csv(own_path, usecols=["sample_id", "y_true"])
         frame, splits, *_ = load_cohort(dataset)
         frozen_test = frame.iloc[splits["test"]][["row_id", "y"]].rename(
             columns={"row_id": "sample_id", "y": "y_true"},
         )
-        verify_sample_alignment({"KNN": own, "Frozen test": frozen_test}, dataset, verbose=False)
-        rows.append(dict(dataset=dataset, comparison="Frozen test", status="matched", n=len(own)))
+        sources = cohort_paths(dataset)
+        peers = [("Frozen test", frozen_test,
+                  f"{source_path(sources['processed'])} + {source_path(sources['split'])}#test")]
         for name, folder in paths.items():
             path = folder / dataset / "test_predictions.csv"
-            if not path.is_file():
-                rows.append(dict(dataset=dataset, comparison=name, status="missing", n=""))
-                continue
-            peer = pd.read_csv(path, usecols=["sample_id", "y_true"])
-            verify_sample_alignment({"KNN": own, name: peer}, dataset, verbose=False)
-            rows.append(dict(dataset=dataset, comparison=name, status="matched", n=len(peer)))
-    pd.DataFrame(rows).to_csv(output / "test_alignment.csv", index=False)
+            peer = pd.read_csv(path, usecols=["sample_id", "y_true"]) if path.is_file() else None
+            peers.append((name, peer, source_path(path)))
+        for name, peer, source in peers:
+            check = (summarize_sample_alignment(own, peer) if peer is not None
+                     else {"status": "missing", "n_reference": len(own)})
+            rows.append(dict(
+                dataset=dataset, comparison=name, status=check.pop("status"), **check,
+                reference_source=source_path(own_path), compared_source=source,
+            ))
+    report = pd.DataFrame(rows).convert_dtypes()
+    report.to_csv(output / "test_alignment.csv", index=False)
     print("Test sample alignment saved to test_alignment.csv", flush=True)
+    mismatches = report.loc[report["status"].eq("mismatch"), ["dataset", "comparison"]]
+    require(mismatches.empty, "Test alignment mismatches are recorded in test_alignment.csv")
 
 
 def main():

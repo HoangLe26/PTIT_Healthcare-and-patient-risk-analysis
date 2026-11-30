@@ -23,6 +23,40 @@ def load_model_predictions_and_metrics(
     return df, metrics
 
 
+def summarize_sample_alignment(reference: pd.DataFrame, compared: pd.DataFrame) -> Dict[str, Any]:
+    """Count discrepancies by sample ID across two binary prediction tables."""
+    expected = reference.set_index("sample_id")["y_true"]
+    observed = compared.set_index("sample_id")["y_true"]
+    expected_ids = expected.index.dropna().unique()
+    observed_ids = observed.index.dropna().unique()
+    expected_duplicates = expected.index[expected.index.duplicated()].dropna().unique()
+    observed_duplicates = observed.index[observed.index.duplicated()].dropna().unique()
+    expected_bad_labels = ~expected.isin([0, 1])
+    observed_bad_labels = ~observed.isin([0, 1])
+    shared = expected_ids.intersection(observed_ids)
+    comparable = shared.difference(expected_duplicates).difference(observed_duplicates)
+    comparable = comparable.difference(expected.index[expected_bad_labels]).difference(observed.index[observed_bad_labels])
+    summary = {
+        "n": len(compared),
+        "n_reference": len(reference),
+        "shared_ids": len(shared),
+        "compared_labels": len(comparable),
+        "missing_ids": len(expected_ids.difference(observed_ids)),
+        "extra_ids": len(observed_ids.difference(expected_ids)),
+        "reference_duplicate_ids": len(expected_duplicates),
+        "duplicate_ids": len(observed_duplicates),
+        "reference_invalid_rows": int((expected.index.isna() | expected_bad_labels).sum()),
+        "invalid_rows": int((observed.index.isna() | observed_bad_labels).sum()),
+        "label_mismatches": int(expected.loc[comparable].ne(observed.loc[comparable]).sum()),
+    }
+    discrepancies = (
+        "missing_ids", "extra_ids", "reference_duplicate_ids", "duplicate_ids",
+        "reference_invalid_rows", "invalid_rows", "label_mismatches",
+    )
+    summary["status"] = "mismatch" if any(summary[key] for key in discrepancies) else "matched"
+    return summary
+
+
 def verify_sample_alignment(
     pred_dfs: Dict[str, pd.DataFrame], dataset_name: str, *, verbose: bool = True,
 ) -> bool:
@@ -34,17 +68,12 @@ def verify_sample_alignment(
         return True
     names = list(pred_dfs.keys())
     ref_name = names[0]
-    ref_df = pred_dfs[ref_name].sort_values("sample_id").reset_index(drop=True)
     for other_name in names[1:]:
-        other_df = pred_dfs[other_name].sort_values("sample_id").reset_index(drop=True)
-        if len(ref_df) != len(other_df):
+        summary = summarize_sample_alignment(pred_dfs[ref_name], pred_dfs[other_name])
+        if summary["status"] != "matched":
             raise ValueError(
-                f"[{dataset_name}] Lệch số mẫu test giữa {ref_name} ({len(ref_df)}) và {other_name} ({len(other_df)})!"
+                f"[{dataset_name}] Test alignment mismatch between {ref_name} and {other_name}: {summary}"
             )
-        if not (ref_df["sample_id"].values == other_df["sample_id"].values).all():
-            raise ValueError(f"[{dataset_name}] Danh sách sample_id không khớp giữa {ref_name} và {other_name}!")
-        if not (ref_df["y_true"].values == other_df["y_true"].values).all():
-            raise ValueError(f"[{dataset_name}] Nhãn thật y_true không khớp giữa {ref_name} và {other_name}!")
     if verbose:
         print(f"[{dataset_name}] XÁC NHẬN: Mẫu đánh giá (sample_id & y_true) khớp 100% giữa {len(names)} mô hình!")
     return True

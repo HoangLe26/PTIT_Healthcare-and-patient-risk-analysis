@@ -1,7 +1,7 @@
-dataset,comparison,status,n
-heart,Frozen test,matched,61
-heart,Logistic Regression,missing,
-heart,CatBoost,matched,61
-readmission,Frozen test,matched,20031
-readmission,Logistic Regression,missing,
-readmission,CatBoost,matched,20031
+dataset,comparison,status,n,n_reference,shared_ids,compared_labels,missing_ids,extra_ids,reference_duplicate_ids,duplicate_ids,reference_invalid_rows,invalid_rows,label_mismatches,reference_source,compared_source
+heart,Frozen test,matched,61,61,61,61,0,0,0,0,0,0,0,algorithm/KNN/artifacts/heart/test_predictions.csv,data/processed/heart.csv + data/splits/heart.json#test
+heart,Logistic Regression,matched,61,61,61,61,0,0,0,0,0,0,0,algorithm/KNN/artifacts/heart/test_predictions.csv,algorithm/Logistic/artifacts/heart/test_predictions.csv
+heart,CatBoost,matched,61,61,61,61,0,0,0,0,0,0,0,algorithm/KNN/artifacts/heart/test_predictions.csv,algorithm/CatBoost/artifacts/heart/test_predictions.csv
+readmission,Frozen test,matched,20031,20031,20031,20031,0,0,0,0,0,0,0,algorithm/KNN/artifacts/readmission/test_predictions.csv,data/processed/readmission.csv + data/splits/readmission.json#test
+readmission,Logistic Regression,matched,20031,20031,20031,20031,0,0,0,0,0,0,0,algorithm/KNN/artifacts/readmission/test_predictions.csv,algorithm/Logistic/artifacts/readmission/test_predictions.csv
+readmission,CatBoost,matched,20031,20031,20031,20031,0,0,0,0,0,0,0,algorithm/KNN/artifacts/readmission/test_predictions.csv,algorithm/CatBoost/artifacts/readmission/test_predictions.csv

@@ -1,10 +1,10 @@
 # Thực nghiệm KNN của Tùng
 
-Thực nghiệm dùng quy ước nhóm ngày 20/11/2026. Cleveland dự đoán tình trạng bệnh tim theo nhãn `num > 0` và dùng ROC-AUC làm chỉ số chính. Diabetes dự đoán tái nhập viện được ghi nhận trong dưới 30 ngày tại thời điểm xuất viện và dùng Average Precision (AP). [Quy ước thực nghiệm](../../QUY_UOC_VA_PHAN_CONG_NHOM.md)
+Thực nghiệm dùng quy ước nhóm ngày 20/11/2026. Cleveland gán nhãn 1 khi `num > 0` và nhãn 0 khi `num = 0`, với ROC-AUC là chỉ số chính. Diabetes dự đoán tại thời điểm xuất viện. Nhãn 1 ứng với `readmitted = <30`, nhãn 0 ứng với `>30` hoặc `NO`, với Average Precision (AP) là chỉ số chính. [Quy ước thực nghiệm](../../QUY_UOC_VA_PHAN_CONG_NHOM.md)
 
 ## Cohort và danh sách dùng chung
 
-Cleveland giữ **303 hồ sơ** với **139 dương tính (45,87%)** và 13 đặc trưng. Diabetes giữ **99.340 lượt của 69.987 bệnh nhân** với **11.314 dương tính (11,39%)** và 44 đặc trưng. Từ 101.766 lượt Diabetes, quy tắc xuất viện loại 2.423 lượt và bước lọc giới tính Unknown/Invalid loại thêm 3 lượt. Đã đối chiếu đặc trưng và nhãn của cohort với hàng gốc. Diabetes có 0 ID lượt trùng. Cả hai bộ có 0 hàng nằm trong nhóm trùng toàn bộ đặc trưng đầu vào. Các lượt khác nhau của cùng bệnh nhân vẫn được giữ trong cohort Diabetes. [Audit và danh sách đặc trưng](../../data/metadata/experiment_cohort_audit.json)
+Cleveland giữ toàn bộ **303 hồ sơ** của nguồn Cleveland với **139 dương tính (45,87%)** và 13 đặc trưng. Diabetes giữ **99.340 lượt của 69.987 bệnh nhân** với **11.314 dương tính (11,39%)** và 44 đặc trưng. Từ 101.766 lượt Diabetes, bước lọc mã xuất viện tử vong hoặc hospice (`11, 13, 14, 19, 20, 21`) loại 2.423 lượt và bước lọc giới tính Unknown/Invalid loại thêm 3 lượt. Đã đối chiếu đặc trưng và nhãn của cohort với hàng gốc. Diabetes có 0 ID lượt trùng. Cả hai bộ có 0 hàng nằm trong nhóm trùng toàn bộ đặc trưng đầu vào. Các lượt khác nhau của cùng bệnh nhân vẫn được giữ trong cohort Diabetes. [Audit và danh sách đặc trưng](../../data/metadata/experiment_cohort_audit.json)
 
 | Dataset | Phần | Số mẫu | Số bệnh nhân | Dương tính | Tỷ lệ dương |
 |---|---|---:|---:|---:|---:|
@@ -93,7 +93,9 @@ Bảo đảm lý thuyết là độ bao phủ biên khi mẫu calibration và te
 
 Thời gian tính từ nạp dữ liệu qua CV, khóa ngưỡng và xuất kết quả test là 0,23 giây cho Cleveland và 172,63 giây cho Diabetes. Ba fold Diabetes lần lượt mất 29,88, 27,22 và 32,01 giây. Các giai đoạn chi tiết nằm trong hai `run_summary.json`.
 
-ID và nhãn thật của KNN khớp bản chia test gốc và các bảng CatBoost hiện có trong repo, đủ 61 mẫu Cleveland và 20.031 mẫu Diabetes. Repo hiện chưa có bảng test Logistic Regression để đối chiếu ba mô hình theo quy ước. [Kết quả đối chiếu](artifacts/test_alignment.csv)
+Khi đối chiếu với bộ dự đoán đầy đủ trên nhánh `main`, ID và nhãn thật của KNN khớp bản chia test gốc và các bảng dự đoán của Logistic Regression và CatBoost trên cả 61 hồ sơ Cleveland và 20.031 lượt Diabetes. Mỗi dòng trong bảng ghi một lần đối chiếu với KNN, kèm đường dẫn nguồn, số dòng mỗi bên, số ID chung và số cặp nhãn so được. Nhãn được so theo ID duy nhất xuất hiện ở cả hai bên và có nhãn hợp lệ. Các cột sai lệch đếm ID thiếu, thừa, trùng, dòng có ID trống hoặc nhãn ngoài 0/1, và nhãn khác nhau. Cả sáu lần đối chiếu đều có đủ cặp nhãn và 0 sai lệch. [Kết quả đối chiếu](artifacts/test_alignment.csv)
+
+Nguồn `Frozen test` được lấy theo vị trí dòng trong mục `test` của JSON và đổi tên `row_id,y` thành `sample_id,y_true`. Có thể chạy lại lệnh đối chiếu bên dưới từ các nguồn này để kiểm tra toàn bộ mẫu. Khi phát hiện sai lệch, lệnh lưu trạng thái `mismatch` rồi trả lỗi.
 
 ## Chạy lại và bàn giao
 
