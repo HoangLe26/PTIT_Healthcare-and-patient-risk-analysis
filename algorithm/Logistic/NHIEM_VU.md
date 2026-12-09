@@ -1,6 +1,6 @@
 # Hoàng – Logistic Regression, Conformal Prediction và báo cáo cuối
 
-**Hoàng chịu trách nhiệm viết, kiểm tra số liệu và hoàn thiện báo cáo cuối của nhóm** tại `reports/final_report.md`.
+**Hoàng chịu trách nhiệm viết, kiểm tra số liệu và hoàn thiện [báo cáo cuối của nhóm (PDF)](../../reports/Healthcare_and_Patient_Risk_Analysis_EN.pdf)**.
 
 1. **Viết phần Logistic.** Dùng [kết quả đã chạy](artifacts) trên hai dataset để giải thích cách chọn C và L1/L2, ý nghĩa hệ số, ảnh hưởng của ngưỡng và các lỗi. Cleveland có 15 FP và 0 FN; chọn một FP để giải thích. Với Diabetes, phân tích một FP và một FN từ bảng dự đoán.
 2. **Tổng hợp Conformal.** Ghép bốn dòng từ mỗi mô hình [KNN](../KNN/artifacts/conformal_4rows_for_hoang.csv), [Logistic](artifacts/conformal_4rows_for_hoang.csv) và [CatBoost](../CatBoost/artifacts/conformal_4rows_for_hoang.csv). Kiểm tra đủ 12 tổ hợp dataset × mô hình × mức 90%/95%. Giải thích độ bao phủ cùng tỷ lệ tập rỗng, một nhãn và hai nhãn.
